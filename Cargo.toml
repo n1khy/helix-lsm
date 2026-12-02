@@ -3,9 +3,9 @@ name = "helix-lsm"
 version = "0.2.0"
 edition = "2024"
 license = "Apache-2.0"
-authors = ["Lunar Paradox", "nff747"]
+authors = ["Lunar Paradox", "n1khy"]
 description = "Log-Structured Merge-tree (LSM) storage engine with atomic SSTable compaction, Bloom filters, and zero-allocation point lookups."
-repository = "https://github.com/nff747/helix-lsm"
+repository = "https://github.com/n1khy/helix-lsm"
 readme = "README.md"
 
 [dependencies]

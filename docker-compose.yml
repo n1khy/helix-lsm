@@ -1,0 +1,6 @@
+services:
+  helix-lsm:
+    build: .
+    container_name: helix-lsm-dev
+    volumes:
+      - .:/app

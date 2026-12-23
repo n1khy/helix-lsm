@@ -4,9 +4,11 @@ version = "0.2.0"
 edition = "2024"
 license = "Apache-2.0"
 authors = ["Lunar Paradox", "n1khy"]
-description = "Log-Structured Merge-tree (LSM) storage engine with atomic SSTable compaction, Bloom filters, and zero-allocation point lookups."
+description = "Embedded Log-Structured Merge-tree (LSM) key-value storage engine in pure Rust with WAL recovery, Bloom filters, and SSTable compaction."
 repository = "https://github.com/n1khy/helix-lsm"
 readme = "README.md"
+keywords = ["lsm", "storage", "database", "kv", "sstable"]
+categories = ["database-implementations", "data-structures"]
 
 [dependencies]
 

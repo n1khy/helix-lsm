@@ -103,7 +103,6 @@ mod tests {
         assert!(filter.may_contain(b"user_456"));
         assert!(!filter.may_contain(b"user_999"));
     }
-}
 
     #[test]
     fn test_bloom_false_positive_estimation() {
@@ -112,3 +111,4 @@ mod tests {
         let rate = filter.estimate_false_positive_rate(1000);
         assert!(rate > 0.005 && rate < 0.015, "Expected rate around 0.008, got {}", rate);
     }
+}

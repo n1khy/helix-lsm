@@ -25,7 +25,7 @@ fn test_lsm_full_lifecycle() {
     }
 
     drop(engine);
-    let mut reopened = LsmEngine::open(dir.path(), config).unwrap();
+    let reopened = LsmEngine::open(dir.path(), config).unwrap();
     for i in 0..50 {
         let key = format!("user:{:04}", i);
         let expected = format!("payload_data_string_{:04}", i);

@@ -1,87 +1,77 @@
-# 🧬 helix-lsm
-
-[![Lunar Paradox](https://img.shields.io/badge/Organization-Lunar_Paradox-0a0e1a?style=for-the-badge&logo=probot&logoColor=d7b886)](https://lunarparadox.com)
-
-> Lightweight, high-performance Log-Structured Merge-tree (LSM) embedded storage engine in Rust.
+# helix-lsm
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2024%20Edition-orange.svg)](https://www.rust-lang.org/)
 
-`helix-lsm` is an embedded key-value storage engine engineered for write-heavy workloads with predictable latency, crash-resilient write-ahead logging, and background SSTable compaction.
+Lightweight embedded Log-Structured Merge-tree (LSM) key-value storage engine in pure Rust with zero runtime dependencies.
 
----
+## Architecture
 
-## 🏗️ Architecture
-
-```
-   Writes (Put/Delete)
-          │
-          ├──► Write-Ahead Log (WAL) ──► fsync (crash recovery)
-          │
-          └──► MemTable (In-Memory SkipList / BTreeMap)
-                     │
-               (When size >= threshold)
-                     ▼
-          Immutable SSTables on Disk (Sorted String Tables)
-          ┌──────────────────────────────────────────────┐
-          │  Data Block  |  Index Block  |  Bloom Filter │
-          └──────────────────────────────────────────────┘
-                     │
-               (Background)
-                     ▼
-          Compactor (K-Way Merge & Tombstone Pruning)
+```text
+Writes (put / delete)
+       │
+       ├──► Write-Ahead Log (wal.rs) ──► buffered append + checksum
+       │
+       └──► MemTable (memtable.rs) ──► BTreeMap with byte threshold
+                  │
+            (byte_size >= threshold)
+                  ▼
+       Immutable SSTables (sstable.rs)
+       ┌──────────────────────────────────────────────┐
+       │  Data Block  |  Sparse Index  | Bloom Filter │
+       └──────────────────────────────────────────────┘
+                  │
+            (sstable count >= threshold, or compact())
+                  ▼
+       Compactor (compactor.rs) ──► synchronous merge & tombstone pruning
 ```
 
-### Components
-- **Write-Ahead Log (`wal.rs`)**: Sequential append-only journal guaranteeing durability and zero-loss crash recovery.
-- **MemTable (`memtable.rs`)**: Fast concurrent in-memory write buffer backed by ordered indexing.
-- **SSTable (`sstable.rs`)**: Immutable on-disk sorted string tables with block-level binary search and trailing index offsets.
-- **Bloom Filters (`bloom.rs`)**: Bit-array probabilistic filter preventing negative-read disk seeks.
-- **Compactor (`compactor.rs`)**: Multi-way merge compactor combining tiered SSTables and purging tombstones.
+### Core Modules
+- `wal.rs` — Append-only write-ahead log (`WalWriter`, `WalReader`, `RecordType`) with 32-bit FNV-1a record checksums. `append()` flushes the `BufWriter`; call `WalWriter::sync()` for explicit `sync_all()`.
+- `memtable.rs` — In-memory `BTreeMap` write buffer (`MemTable`) tracking approximate key/value byte size.
+- `sstable.rs` — Immutable sorted string table writer and reader (`SsTableWriter`, `SsTableReader`) with sparse index (every 8th key), Bloom filter, and 20-byte footer.
+- `bloom.rs` — Bit-array Bloom filter (`BloomFilter`) using FNV-1a double hashing.
+- `compactor.rs` — Synchronous SSTable merger (`Compactor::compact`) that deduplicates keys and drops tombstones.
 
----
+Additional standalone building-block modules exported from the crate include `block_cache`, `block_index`, `column_family`, `comparator`, `counting_bloom`, `crc`, `data_block`, `leveled_compaction`, `manifest`, `merge_iter`, `mmap_reader`, `prefix_block`, `range_scan`, `skiplist_memtable`, `snapshot`, `sstable_meta`, `stats`, `table_builder`, `tombstone_gc`, `varint`, `wal_aligned`, `write_batch`, and `write_throttle`.
 
-## 🚀 Quick Start
-
-### Build and Test
+## Quick Start
 
 ```bash
-# Run unit & integration test suite
+# Run unit and integration tests
 cargo test
 
-# Run release build
+# Build release artifacts
 cargo build --release
 ```
 
 ### Usage
 
 ```rust
-use helix_lsm::LsmEngine;
+use helix_lsm::{LsmConfig, LsmEngine};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut engine = LsmEngine::open("./data")?;
+fn main() -> std::io::Result<()> {
+    let mut engine = LsmEngine::open("./data", LsmConfig::default())?;
 
-    // Writes
+    // Write
     engine.put(b"user:1001", b"{\"name\":\"Alice\"}")?;
-    
-    // Reads
+
+    // Read (MemTable -> SSTables newest to oldest)
     if let Some(val) = engine.get(b"user:1001")? {
         println!("Value: {}", String::from_utf8_lossy(&val));
     }
 
-    // Deletes (tombstone records)
+    // Delete (writes a tombstone)
     engine.delete(b"user:1001")?;
+
+    // Optional explicit flush / compaction
+    engine.flush()?;
+    engine.compact()?;
 
     Ok(())
 }
 ```
 
----
+## License
 
-## 📄 License
-
-Apache 2.0 © [n1khy](https://github.com/n1khy)
-
----
-
-*A component of the [Lunar Paradox](https://lunarparadox.com) applied systems & graphics laboratory. Engineered by n1khy.*
+Apache License 2.0 © [n1khy](https://github.com/n1khy). See [LICENSE](LICENSE) and [NOTICE](NOTICE).

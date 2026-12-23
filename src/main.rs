@@ -29,7 +29,7 @@ fn main() -> std::io::Result<()> {
     let mut hits = 0;
     for i in 0..5000 {
         let key = format!("user:{:06}", i);
-        if let Some(_) = engine.get(key.as_bytes())? {
+        if engine.get(key.as_bytes())?.is_some() {
             hits += 1;
         }
     }
